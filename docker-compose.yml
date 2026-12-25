@@ -1,0 +1,39 @@
+# Demonstrates G1: horizontal scaling of the WebSocket hub across 2 instances using Redis pub/sub.
+services:
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+
+  app-1:
+    build: .
+    environment:
+      PORT: 4000
+      REDIS_URL: redis://redis:6379
+      ENABLE_DEMO_SIMULATOR: "true"
+      SIMULATOR_INTERVAL_MS: 2500
+      DB_PATH: /app/data/krikbuzz.db
+    volumes:
+      - krikbuzz_data:/app/data
+    ports:
+      - "4001:4000"
+    depends_on:
+      - redis
+
+  app-2:
+    build: .
+    environment:
+      PORT: 4000
+      REDIS_URL: redis://redis:6379
+      # Only one instance drives the demo simulator; app-2 fans out balls received via Redis pub/sub.
+      ENABLE_DEMO_SIMULATOR: "false"
+      DB_PATH: /app/data/krikbuzz.db
+    volumes:
+      - krikbuzz_data:/app/data
+    ports:
+      - "4002:4000"
+    depends_on:
+      - redis
+
+volumes:
+  krikbuzz_data:
